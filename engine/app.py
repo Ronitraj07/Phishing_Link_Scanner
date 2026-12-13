@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 import cache
+from scanners import dns_records
 from scanners import headers as headers_scan
 from scanners import lexical, rdap, redirects, reputation, tls
 from scoring import build_result
@@ -21,7 +22,7 @@ from security.validate import normalize_url
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("engine")
 
-app = FastAPI(title="SecScan engine", version="0.2.0", docs_url=None, redoc_url=None)
+app = FastAPI(title="SecScan engine", version="0.3.0", docs_url=None, redoc_url=None)
 
 origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:3000").split(",") if o.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["POST", "GET"], allow_headers=["Content-Type"], allow_credentials=False)
@@ -132,5 +133,22 @@ def scan_headers(body: ScanIn, request: Request):
 
     log.info("headers host=%s", urlsplit(url).hostname)
     result = build_result("headers", url, headers_scan.check_headers(url))
+    cache.set(key, result)
+    return result
+
+
+@app.post("/v1/scan/dns")
+def scan_dns(body: ScanIn, request: Request):
+    url, blocked = gate(body, request)
+    if blocked:
+        return blocked
+
+    key = cache.make_key("dns", url)
+    hit = cache.get(key)
+    if hit:
+        return {**hit, "cached": True}
+
+    log.info("dns host=%s", urlsplit(url).hostname)
+    result = build_result("dns", url, dns_records.check_dns(url))
     cache.set(key, result)
     return result
