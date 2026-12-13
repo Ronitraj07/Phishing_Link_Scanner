@@ -6,13 +6,15 @@ export class ApiError extends Error {
   }
 }
 
-export async function scanPhishing(url: string, turnstileToken: string | null, signal?: AbortSignal): Promise<ScanResult> {
+export type ScanToolId = "phishing" | "headers" | "dns";
+
+export async function scanUrl(tool: ScanToolId, url: string, turnstileToken: string | null, signal?: AbortSignal): Promise<ScanResult> {
   let res: Response;
   try {
     res = await fetch("/api/scan", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url, turnstileToken }),
+      body: JSON.stringify({ tool, url, turnstileToken }),
       signal,
     });
   } catch (err) {
@@ -25,4 +27,8 @@ export async function scanPhishing(url: string, turnstileToken: string | null, s
     throw new ApiError(typeof data.error === "string" ? data.error : "The scan failed. Please try again.", res.status, retry);
   }
   return data as ScanResult;
+}
+
+export function scanPhishing(url: string, turnstileToken: string | null, signal?: AbortSignal): Promise<ScanResult> {
+  return scanUrl("phishing", url, turnstileToken, signal);
 }

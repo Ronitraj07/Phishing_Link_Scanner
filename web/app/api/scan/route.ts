@@ -6,6 +6,13 @@ export const maxDuration = 60;
 
 const ENGINE_TIMEOUT_MS = 55_000;
 
+// Allow-list: the browser picks a tool name, never a path.
+const TOOL_PATHS: Record<string, string> = {
+  phishing: "/v1/scan/phishing",
+  headers: "/v1/scan/headers",
+  dns: "/v1/scan/dns",
+};
+
 function clientIp(req: NextRequest): string {
   return req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
 }
@@ -18,12 +25,15 @@ export async function POST(req: NextRequest) {
   const engine = process.env.ENGINE_URL;
   if (!engine) return fail("The scan engine is not configured.", 503);
 
-  let body: { url?: unknown; turnstileToken?: unknown };
+  let body: { url?: unknown; turnstileToken?: unknown; tool?: unknown };
   try {
     body = await req.json();
   } catch {
     return fail("Invalid request.", 400);
   }
+  const tool = body.tool === undefined ? "phishing" : body.tool;
+  const path = typeof tool === "string" && Object.prototype.hasOwnProperty.call(TOOL_PATHS, tool) ? TOOL_PATHS[tool] : null;
+  if (!path) return fail("Unknown scan tool.", 400);
   if (typeof body.url !== "string" || !body.url.trim() || body.url.length > 2048) {
     return fail("Enter a URL up to 2048 characters.", 400);
   }
@@ -36,7 +46,7 @@ export async function POST(req: NextRequest) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), ENGINE_TIMEOUT_MS);
   try {
-    const res = await fetch(`${engine.replace(/\/$/, "")}/v1/scan/phishing`, {
+    const res = await fetch(`${engine.replace(/\/$/, "")}${path}`, {
       method: "POST",
       headers,
       body: JSON.stringify({ url: body.url, turnstile_token: token }),
