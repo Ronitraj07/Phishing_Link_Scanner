@@ -11,16 +11,10 @@ services:
       - key: PYTHON_VERSION
         value: 3.12.7
       - key: ALLOWED_ORIGINS
-        sync: false
+        value: http://localhost:3000,https://ronitraj.tech
       - key: TRUSTED_PROXY_HOPS
         value: "1"
       - key: REQUIRE_TURNSTILE
-        value: "true"
-      - key: TURNSTILE_SECRET_KEY
-        sync: false
-      - key: GOOGLE_SAFE_BROWSING_API_KEY
-        sync: false
-      - key: VIRUSTOTAL_API_KEY
-        sync: false
-      - key: URLHAUS_AUTH_KEY
-        sync: false
+        value: "false"
+      - key: ENGINE_SHARED_SECRET
+        generateValue: true
