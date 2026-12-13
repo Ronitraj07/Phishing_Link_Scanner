@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
-import { ResultPanel } from "@/components/ResultPanel";
-import { DEMO_EVIDENCE, DEMO_TARGET } from "@/lib/demo";
+import { ScanForm } from "@/components/ScanForm";
 import { TOOLS } from "@/lib/tools";
 
 export function generateStaticParams() {
@@ -11,11 +10,10 @@ export function generateStaticParams() {
 export default function EmbedPage({ params }: { params: { tool: string } }) {
   const tool = TOOLS.find((t) => t.slug === params.tool);
   if (!tool) notFound();
-  const score = DEMO_EVIDENCE.reduce((s, e) => s + e.weight, 0);
   return (
     <div className="p-3">
       <h1 className="mb-3 text-lg font-bold">{tool.name}</h1>
-      <ResultPanel target={DEMO_TARGET} score={score} evidence={DEMO_EVIDENCE} />
+      {tool.slug === "phishing" ? <ScanForm /> : <p className="text-sm text-muted">This tool is planned and not available yet.</p>}
     </div>
   );
 }
