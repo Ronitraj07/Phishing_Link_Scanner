@@ -1,3 +1,4 @@
+import hmac
 import logging
 import os
 from concurrent.futures import ThreadPoolExecutor
@@ -33,7 +34,17 @@ class ScanIn(BaseModel):
 
 
 def client_ip(request: Request) -> str:
-    """Read the client IP from the proxy-appended end of X-Forwarded-For, so clients cannot spoof it."""
+    """Work out the real client IP for rate limiting.
+
+    When the web app calls the engine server-to-server it sends the visitor's IP in X-Client-IP plus a
+    shared secret. The header is trusted only if the secret matches. Otherwise fall back to the
+    proxy-appended end of X-Forwarded-For, which callers cannot spoof.
+    """
+    secret = os.getenv("ENGINE_SHARED_SECRET", "")
+    sent = request.headers.get("x-engine-secret", "")
+    forwarded = request.headers.get("x-client-ip", "").strip()
+    if secret and forwarded and hmac.compare_digest(secret.encode(), sent.encode()):
+        return forwarded[:64]
     xff = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
     if PROXY_HOPS > 0 and len(xff) >= PROXY_HOPS:
         return xff[-PROXY_HOPS]
