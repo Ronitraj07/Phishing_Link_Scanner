@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: secscan-web
+    runtime: node
+    rootDir: web
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: 20.18.0
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      - key: ENGINE_URL
+        value: https://secscan-engine-nbs8.onrender.com
+      - key: ENGINE_SHARED_SECRET
+        sync: false
