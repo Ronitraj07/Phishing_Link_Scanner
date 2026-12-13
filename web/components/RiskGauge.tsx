@@ -6,7 +6,7 @@ import { VERDICT_LABEL, verdictFor } from "@/lib/types";
 const COLOR = { safe: "rgb(var(--ok))", suspicious: "rgb(var(--warn))", malicious: "rgb(var(--danger))" } as const;
 
 /** Animated radial gauge, score 0-100 where higher means riskier. */
-export function RiskGauge({ score, size = 168 }: { score: number; size?: number }) {
+export function RiskGauge({ score, size = 168, label }: { score: number; size?: number; label?: string }) {
   const reduce = useReducedMotion();
   const value = Math.max(0, Math.min(100, Math.round(score)));
   const verdict = verdictFor(value);
@@ -16,7 +16,7 @@ export function RiskGauge({ score, size = 168 }: { score: number; size?: number 
   const offset = c * (1 - value / 100);
 
   return (
-    <div role="img" aria-label={`Risk score ${value} out of 100, verdict ${VERDICT_LABEL[verdict]}`} className="relative grid place-items-center" style={{ width: size, height: size }}>
+    <div role="img" aria-label={`Risk score ${value} out of 100, verdict ${label ?? VERDICT_LABEL[verdict]}`} className="relative grid place-items-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90" aria-hidden>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgb(var(--line) / .6)" strokeWidth={stroke} />
         <motion.circle
