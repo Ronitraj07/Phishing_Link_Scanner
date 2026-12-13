@@ -65,7 +65,8 @@ def collect(domain: str) -> dict:
         "domain": domain,
         "a": vals("a"), "aaaa": vals("aaaa"),
         "ns": [str(r).rstrip(".") for r in raw["ns"][0]],
-        "mx": [f"{r.preference} {str(r.exchange).rstrip('.')}" for r in raw["mx"][0]],
+        "mx": [f"{r.preference} {str(r.exchange).rstrip('.')}" for r in raw["mx"][0] if str(r.exchange).rstrip(".")],
+        "null_mx": any(not str(r.exchange).rstrip(".") for r in raw["mx"][0]),
         "txt": _txt(raw["txt"][0]), "dmarc": _txt(raw["dmarc"][0]),
         "caa": vals("caa"), "ds": vals("ds"),
         "dkim": [sel for sel in DKIM_SELECTORS if any(t.lower().startswith("v=dkim1") for t in _txt(raw[f"dkim:{sel}"][0]))],
@@ -98,7 +99,12 @@ def evaluate(d: dict) -> list:
         else:
             ev.append(_ev("dns_ns", "Nameservers", "warn", 5, f"Only {len(d['ns'])} nameserver(s) found; two or more are recommended."))
 
-    ev.append(info("dns_mx", "Mail servers", ", ".join(d["mx"]) if has_mail else "No MX records, so the domain does not receive email."))
+    if has_mail:
+        ev.append(info("dns_mx", "Mail servers", ", ".join(d["mx"])))
+    elif d.get("null_mx"):
+        ev.append(info("dns_mx", "Mail servers", "Null MX record (RFC 7505): the domain states that it does not receive email."))
+    else:
+        ev.append(info("dns_mx", "Mail servers", "No MX records, so the domain does not receive email."))
 
     if "txt" not in err:
         spf = [t for t in d["txt"] if t.lower().startswith("v=spf1")]
