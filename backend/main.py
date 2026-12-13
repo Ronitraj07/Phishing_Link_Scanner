@@ -1,17 +1,18 @@
 import os
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-from scanner import scan_url
 import logging
 
-# Configure logging
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+
+from api_mapping import build_response
+from scanner import scan_url
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="PhishGuard API", version="2.0.0")
+app = FastAPI(title="PhishGuard API", version="2.0.1")
 
-# CORS Configuration - Allow your Vercel frontend
 CORS_ORIGINS = [
     "https://phishing-ronitraj.vercel.app",
     "https://phishing-scanner.vercel.app",
@@ -31,133 +32,70 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
 class ScanRequest(BaseModel):
     url: str
 
+
+def _run_scan(url: str):
+    if not url or not url.strip():
+        raise HTTPException(status_code=400, detail="url is required")
+    logger.info("Scanning URL: %s", url)
+    try:
+        result = scan_url(url)
+    except Exception:
+        # Return a real error status so the UI shows an error, never a false "Safe".
+        logger.exception("Scan failed")
+        raise HTTPException(status_code=502, detail="Scan failed")
+    return build_response(url, result)
+
+
 @app.get("/")
 def read_root():
-    """Root endpoint - verify API is running"""
     return {
         "status": "Backend is running!",
         "environment": os.getenv("ENV", "development"),
-        "version": "2.0.0",
-        "features": [
-            "Multi-API phishing detection",
-            "Enhanced confidence scoring",
-            "Detailed risk analysis"
-        ]
+        "version": "2.0.1",
     }
+
 
 @app.get("/api/health")
 def health_check():
-    """Health check endpoint"""
     return {
         "status": "Backend is running!",
         "environment": os.getenv("ENV", "production"),
-        "version": "2.0.0"
+        "version": "2.0.1",
     }
+
 
 @app.post("/api/scan")
 def api_scan_endpoint(request: ScanRequest):
-    """
-    POST endpoint for URL scanning
-    Returns comprehensive phishing analysis with confidence score
-    """
-    url = request.url
-    logger.info(f"Scanning URL: {url}")
-    
-    try:
-        result = scan_url(url)
-        
-        return {
-            "url": result.get("url"),
-            "is_phishing": result.get("is_phishing"),
-            "status": result.get("status"),
-            "details": {
-                # Confidence: 0-1, where 1.0 = 100% certain
-                "confidence": result.get("confidence", 0),
-                "threat_indicators": result.get("threat_indicators", 0),
-                "risk_factors": result.get("risk_factors", []),
-                "domain": url.split('/')[2] if '/' in url else url
-            },
-            "scan_results": result.get("scan_results", []),
-            "timestamp": result.get("timestamp")
-        }
-    except Exception as e:
-        logger.error(f"Error scanning URL: {str(e)}")
-        return {
-            "url": url,
-            "is_phishing": False,
-            "status": "Error",
-            "error": str(e),
-            "details": {
-                "confidence": 0,
-                "risk_factors": [f"Scan error: {str(e)}"],
-                "domain": url.split('/')[2] if '/' in url else url
-            },
-            "scan_results": []
-        }
+    return _run_scan(request.url)
+
 
 @app.get("/api/scan")
 def api_scan_get(url: str):
-    """
-    GET endpoint for URL scanning (for testing)
-    Returns comprehensive phishing analysis with confidence score
-    """
-    logger.info(f"Scanning URL (GET): {url}")
-    
-    try:
-        result = scan_url(url)
-        
-        return {
-            "url": result.get("url"),
-            "is_phishing": result.get("is_phishing"),
-            "status": result.get("status"),
-            "details": {
-                # Confidence: 0-1, where 1.0 = 100% certain
-                "confidence": result.get("confidence", 0),
-                "threat_indicators": result.get("threat_indicators", 0),
-                "risk_factors": result.get("risk_factors", []),
-                "domain": url.split('/')[2] if '/' in url else url
-            },
-            "scan_results": result.get("scan_results", []),
-            "timestamp": result.get("timestamp")
-        }
-    except Exception as e:
-        logger.error(f"Error scanning URL: {str(e)}")
-        return {
-            "url": url,
-            "is_phishing": False,
-            "status": "Error",
-            "error": str(e),
-            "details": {
-                "confidence": 0,
-                "risk_factors": [f"Scan error: {str(e)}"],
-                "domain": url.split('/')[2] if '/' in url else url
-            },
-            "scan_results": []
-        }
+    return _run_scan(url)
+
 
 @app.get("/api/status")
 def api_status():
-    """
-    Get API status and available checks
-    """
     return {
         "status": "operational",
         "available_checks": {
             "local_heuristics": "Always enabled",
             "urlhaus": "Always enabled (free, no key required)",
             "google_safe_browsing": "Enabled" if os.getenv("GOOGLE_SAFE_BROWSING_API_KEY") else "Disabled (API key required)",
-            "virustotal": "Enabled" if os.getenv("VIRUSTOTAL_API_KEY") else "Disabled (API key required)"
+            "virustotal": "Enabled" if os.getenv("VIRUSTOTAL_API_KEY") else "Disabled (API key required)",
         },
-        "confidence_factors": {
-            "local_heuristics": "20% weight",
-            "urlhaus": "30% weight",
-            "google_safe_browsing": "25% weight (if enabled)",
-            "virustotal": "25% weight (if enabled)"
-        }
+        "score_weights": {
+            "local_heuristics": "60%",
+            "urlhaus": "20%",
+            "google_safe_browsing": "12% (if enabled)",
+            "virustotal": "8% (if enabled)",
+        },
     }
+
 
 if __name__ == "__main__":
     import uvicorn
