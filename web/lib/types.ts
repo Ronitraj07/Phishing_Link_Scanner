@@ -1,5 +1,6 @@
 export type CheckStatus = "pass" | "warn" | "fail" | "info";
 export type Verdict = "safe" | "suspicious" | "malicious";
+export type Grade = "A" | "B" | "C" | "D" | "F";
 
 /** One explainable check. The score, UI and exports all read this same shape. */
 export interface Evidence {
@@ -17,6 +18,14 @@ export interface ScanResult {
   /** 0 = no risk signals, 100 = maximum risk. */
   score: number;
   verdict: Verdict;
+  /** Tool-specific wording for the verdict, e.g. "Needs hardening" for a headers audit. */
+  label?: string;
+  /** Letter grade for configuration audits (headers, dns). Null for phishing. */
+  grade?: Grade | null;
+  /** False when nothing could be assessed (target blocked or unreachable). */
+  completed?: boolean;
+  /** True when the engine served this from its short-lived cache. */
+  cached?: boolean;
   evidence: Evidence[];
   scannedAt: string;
 }
@@ -32,3 +41,8 @@ export const VERDICT_LABEL: Record<Verdict, string> = {
   suspicious: "Suspicious",
   malicious: "Malicious",
 };
+
+/** Prefer the engine's tool-specific label, fall back to the generic wording. */
+export function displayLabel(r: Pick<ScanResult, "verdict" | "label">): string {
+  return r.label ?? VERDICT_LABEL[r.verdict];
+}

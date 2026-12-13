@@ -9,12 +9,13 @@ const VERDICT_STYLE: Record<Verdict, string> = {
 };
 const VERDICT_ICON = { safe: CheckCircle2, suspicious: AlertTriangle, malicious: ShieldAlert };
 
-/** Icon plus text, so meaning never depends on colour alone. */
-export function VerdictBadge({ verdict, className }: { verdict: Verdict; className?: string }) {
-  const Icon = VERDICT_ICON[verdict];
+/** Icon plus text, so meaning never depends on colour alone. `label` overrides the generic wording; `inconclusive` shows a neutral badge. */
+export function VerdictBadge({ verdict, label, inconclusive, className }: { verdict: Verdict; label?: string; inconclusive?: boolean; className?: string }) {
+  const Icon = inconclusive ? Info : VERDICT_ICON[verdict];
+  const style = inconclusive ? "border-muted/40 bg-muted/10 text-muted" : VERDICT_STYLE[verdict];
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold", VERDICT_STYLE[verdict], className)}>
-      <Icon className="h-4 w-4" aria-hidden /> {VERDICT_LABEL[verdict]}
+    <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold", style, className)}>
+      <Icon className="h-4 w-4" aria-hidden /> {label ?? VERDICT_LABEL[verdict]}
     </span>
   );
 }
