@@ -1,45 +1,43 @@
-// PhishGuard frontend: scan flow, history, theme, reveal animations
+// PhishGuard v2: scan flow, history, theme
 window.API_URL = ['localhost', '127.0.0.1'].includes(window.location.hostname)
     ? 'http://localhost:8000'
     : 'https://phishing-link-scanner-1.onrender.com';
 
-const body = document.body;
+const root = document.documentElement;
 const themeBtn = document.querySelector('.theme-toggle');
 
-function escapeHtml(value) {
-    return String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function escapeHtml(v) {
+    return String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-// Theme
-function updateThemeIcon() {
-    if (!themeBtn) return;
-    const light = body.classList.contains('light-mode');
-    themeBtn.querySelector('i').className = light ? 'fas fa-sun' : 'fas fa-moon';
-    themeBtn.setAttribute('aria-pressed', String(light));
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = light ? '#f4f6fb' : '#070b14';
+// Theme: saved choice, otherwise the OS setting
+function currentTheme() {
+    return root.dataset.theme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 }
-if (localStorage.getItem('theme') === 'light') body.classList.add('light-mode');
-updateThemeIcon();
+function syncThemeButton() {
+    if (!themeBtn) return;
+    const dark = currentTheme() === 'dark';
+    themeBtn.textContent = dark ? 'Light' : 'Dark';
+    themeBtn.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+}
 if (themeBtn) {
     themeBtn.addEventListener('click', () => {
-        body.classList.toggle('light-mode');
-        localStorage.setItem('theme', body.classList.contains('light-mode') ? 'light' : 'dark');
-        updateThemeIcon();
+        const next = currentTheme() === 'dark' ? 'light' : 'dark';
+        root.dataset.theme = next;
+        localStorage.setItem('theme', next);
+        syncThemeButton();
     });
 }
+syncThemeButton();
 
 // History
 let scanHistory = [];
 try { scanHistory = JSON.parse(localStorage.getItem('scanHistory') || '[]'); } catch (_) { scanHistory = []; }
+const saveHistory = () => localStorage.setItem('scanHistory', JSON.stringify(scanHistory));
 
-function saveHistory() {
-    localStorage.setItem('scanHistory', JSON.stringify(scanHistory));
-}
-
-function addToHistory(url, result) {
+function addToHistory(url, risky) {
     scanHistory = scanHistory.filter((h) => h.url !== url);
-    scanHistory.unshift({ url, result, timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+    scanHistory.unshift({ url, risky, timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
     scanHistory = scanHistory.slice(0, 5);
     saveHistory();
     displayHistory();
@@ -52,89 +50,70 @@ function displayHistory() {
         list.innerHTML = '<p class="history-empty">No scans yet. Your last five checks appear here.</p>';
         return;
     }
-    list.innerHTML = scanHistory.map((item, i) => {
-        const safe = item.result === 'Safe';
-        return `<button type="button" class="history-item" data-index="${i}" title="Scan again">
-            <span class="badge ${safe ? 'safe' : 'danger'}">${safe ? 'Safe' : 'Risky'}</span>
-            <span class="h-url">${escapeHtml(item.url)}</span>
-            <span class="h-time">${escapeHtml(item.timestamp)}</span>
-        </button>`;
-    }).join('');
+    list.innerHTML = scanHistory.map((h, i) => `<button type="button" class="history-item" data-index="${i}" title="Scan again">
+        <span class="h-tag ${h.risky ? 'danger' : 'safe'}">${h.risky ? 'RISKY' : 'SAFE'}</span>
+        <span class="h-url">${escapeHtml(h.url)}</span>
+        <span class="h-time">${escapeHtml(h.timestamp)}</span></button>`).join('');
 }
 
-// URL helpers
-function formatUrl(value) {
-    return /^https?:\/\//i.test(value) ? value : 'https://' + value;
-}
-function isValidUrl(value) {
-    try { new URL(value); return true; } catch (_) { return false; }
-}
+const formatUrl = (v) => (/^https?:\/\//i.test(v) ? v : 'https://' + v);
+function isValidUrl(v) { try { new URL(v); return true; } catch (_) { return false; } }
 
-// UI state
 function showLoading(show) {
     document.getElementById('loading').classList.toggle('hidden', !show);
     const btn = document.getElementById('scanBtn');
     if (btn) btn.disabled = show;
 }
-function hideResult() {
-    document.getElementById('result-box').classList.add('hidden');
-}
-function renderResult(html, className) {
+function hideResult() { document.getElementById('result-box').classList.add('hidden'); }
+function renderResult(html, tone) {
     const box = document.getElementById('result-box');
-    const content = document.getElementById('result');
-    content.innerHTML = html;
-    content.className = `result-content ${className}`;
+    const el = document.getElementById('result');
+    el.innerHTML = html;
+    el.className = `result tone-${tone}`;
     box.classList.remove('hidden');
     box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 function showError(message) {
-    renderResult(`
-        <div class="result-head">
-            <div class="gauge" style="--p:100"><div class="gauge-inner"><i class="fas fa-triangle-exclamation gauge-icon"></i></div></div>
-            <div class="verdict">
-                <span class="verdict-tag">Scan failed</span>
-                <h3>We couldn't finish that scan</h3>
-                <p>${escapeHtml(message)}</p>
-            </div>
-        </div>`, 'result-error');
+    renderResult(`<p class="err-title">The scan didn't finish</p><p class="verdict-text">${escapeHtml(message)}</p>`, 'warn');
+}
+
+function cleanReason(text) {
+    return String(text).replace(/^[^A-Za-z0-9]+/, '').replace(/^CRITICAL:\s*/i, '');
 }
 
 function displayResult(data, url) {
-    const isPhishing = data.is_phishing === true ||
+    const risky = data.is_phishing === true ||
         (typeof data.threat_level === 'string' && data.threat_level.toLowerCase().includes('phishing'));
     const details = data.details || {};
-    const hasConfidence = typeof details.confidence === 'number';
-    const pct = hasConfidence ? Math.round(details.confidence * 100) : null;
+    const score = typeof details.confidence === 'number' ? Math.round(details.confidence * 100) : null;
+    const status = data.status && data.status !== 'Unknown' ? data.status : (risky ? 'Dangerous' : 'Safe');
+    const tone = risky ? 'danger' : (/border|suspic/i.test(status) ? 'warn' : 'ok');
 
-    const gauge = hasConfidence
-        ? `<div class="gauge" style="--p:${pct}"><div class="gauge-inner"><div><strong>${pct}%</strong><br><small>confidence</small></div></div></div>`
-        : `<div class="gauge" style="--p:100"><div class="gauge-inner"><i class="fas ${isPhishing ? 'fa-skull-crossbones' : 'fa-shield-halved'} gauge-icon"></i></div></div>`;
+    const text = risky
+        ? 'This link shows signs of phishing. Do not enter a password or any personal details on it.'
+        : (tone === 'warn'
+            ? 'Some signals look off, but not enough to call it phishing. Be careful with anything you type into it.'
+            : 'No phishing signals found. Still check who sent the link before you log in.');
 
-    const factors = Array.isArray(details.risk_factors) && details.risk_factors.length
-        ? `<div class="result-details"><h4>Risk factors</h4><div class="factor-list">${details.risk_factors.map((f) => `<span class="factor">${escapeHtml(f)}</span>`).join('')}</div></div>`
-        : '';
-    const status = data.status ? `<p class="meta-line">Status: ${escapeHtml(data.status)}</p>` : '';
+    const reasons = (Array.isArray(details.risk_factors) ? details.risk_factors : [])
+        .map((r) => `<li class="${/^\s*\u{1F534}/u.test(r) ? 'strong' : ''}">${escapeHtml(cleanReason(r))}</li>`).join('');
 
     renderResult(`
-        <div class="result-head">
-            ${gauge}
-            <div class="verdict">
-                <span class="verdict-tag"><i class="fas ${isPhishing ? 'fa-triangle-exclamation' : 'fa-circle-check'}"></i> ${isPhishing ? 'Threat detected' : 'No threat detected'}</span>
-                <h3>${isPhishing ? 'This looks like phishing' : 'This link looks safe'}</h3>
-                <p>${isPhishing ? 'Do not enter passwords or personal details on this site.' : 'No phishing signals found. Stay alert and check the sender before you log in.'}</p>
-            </div>
+        <div class="verdict-row">
+            <div class="verdict-word">${escapeHtml(status)}</div>
+            ${score === null ? '' : `<div class="score"><span class="score-num">${score}</span>/100 risk score</div>`}
         </div>
-        <div class="result-url"><b>URL</b>${escapeHtml(url)}</div>
-        ${factors}${status}`, isPhishing ? 'result-dangerous' : 'result-safe');
+        ${score === null ? '' : `<div class="meter" role="img" aria-label="Risk score ${score} out of 100"><span style="width:${score}%"></span></div>`}
+        <p class="verdict-text">${text}</p>
+        <dl class="meta"><dt>URL</dt><dd>${escapeHtml(url)}</dd></dl>
+        ${reasons ? `<h4>What we found</h4><ul class="reasons">${reasons}</ul>` : ''}`, tone);
 }
 
-// Scan
-async function scanUrl(rawValue) {
+async function scanUrl(raw) {
     const input = document.getElementById('urlInput');
-    const value = (typeof rawValue === 'string' ? rawValue : input.value).trim();
+    const value = (typeof raw === 'string' ? raw : input.value).trim();
     if (!value) { showError('Enter a URL to scan.'); return; }
-
     const url = formatUrl(value);
     if (!isValidUrl(url)) { showError('That does not look like a valid URL. Try example.com or https://example.com.'); return; }
     input.value = value;
@@ -142,85 +121,55 @@ async function scanUrl(rawValue) {
     showLoading(true);
     hideResult();
     try {
-        const response = await fetch(`${window.API_URL}/api/scan`, {
+        const res = await fetch(`${window.API_URL}/api/scan`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ url })
         });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const data = await response.json();
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
         showLoading(false);
         displayResult(data, url);
-        const risky = data.is_phishing === true ||
-            (typeof data.threat_level === 'string' && data.threat_level.toLowerCase().includes('phishing'));
-        addToHistory(url, risky ? 'Dangerous' : 'Safe');
-    } catch (error) {
+        addToHistory(url, data.is_phishing === true);
+    } catch (err) {
         showLoading(false);
-        console.error('Scan error:', error);
-        showError('The scanner backend may be waking up, which can take about 30 seconds on the first request. Try again shortly.');
+        console.error('Scan error:', err);
+        showError('The scanner server may be waking up, which can take about 30 seconds on the first request. Try again shortly.');
     }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
     displayHistory();
-    const scanBtn = document.getElementById('scanBtn');
     const input = document.getElementById('urlInput');
-    if (scanBtn) scanBtn.addEventListener('click', () => scanUrl());
-    if (input) input.addEventListener('keydown', (e) => { if (e.key === 'Enter') scanUrl(); });
+    document.getElementById('scanBtn').addEventListener('click', () => scanUrl());
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') scanUrl(); });
+    document.querySelectorAll('.chip[data-url]').forEach((c) => c.addEventListener('click', () => { input.value = c.dataset.url; input.focus(); }));
 
-    document.querySelectorAll('.chip[data-url]').forEach((chip) => {
-        chip.addEventListener('click', () => { input.value = chip.dataset.url; input.focus(); });
+    document.getElementById('history-list').addEventListener('click', (e) => {
+        const b = e.target.closest('.history-item');
+        if (b) scanUrl(scanHistory[Number(b.dataset.index)].url);
     });
-
-    const list = document.getElementById('history-list');
-    if (list) list.addEventListener('click', (e) => {
-        const btn = e.target.closest('.history-item');
-        if (btn) scanUrl(scanHistory[Number(btn.dataset.index)].url);
-    });
-    const clear = document.getElementById('clearHistory');
-    if (clear) clear.addEventListener('click', () => { scanHistory = []; saveHistory(); displayHistory(); });
+    document.getElementById('clearHistory').addEventListener('click', () => { scanHistory = []; saveHistory(); displayHistory(); });
 
     const year = document.getElementById('year');
     if (year) year.textContent = new Date().getFullYear();
 
-    // Smooth anchor scrolling
-    document.querySelectorAll('a[href^="#"]').forEach((a) => {
-        a.addEventListener('click', (e) => {
-            const id = a.getAttribute('href');
-            const target = id.length > 1 ? document.querySelector(id) : null;
-            if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-        });
-    });
+    document.querySelectorAll('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
+        const id = a.getAttribute('href');
+        const t = id.length > 1 ? document.querySelector(id) : null;
+        if (t) { e.preventDefault(); t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    }));
 
-    // Reveal on scroll
-    const items = document.querySelectorAll('.reveal');
+    const links = [...document.querySelectorAll('.site-nav a')];
     if ('IntersectionObserver' in window) {
-        const io = new IntersectionObserver((entries) => {
-            entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
-        }, { threshold: 0.12 });
-        items.forEach((el, i) => { el.style.transitionDelay = `${(i % 4) * 70}ms`; io.observe(el); });
-    } else {
-        items.forEach((el) => el.classList.add('in'));
-    }
-
-    // Active nav link
-    const links = [...document.querySelectorAll('.nav-link')];
-    if ('IntersectionObserver' in window) {
-        const spy = new IntersectionObserver((entries) => {
-            entries.forEach((en) => {
-                if (en.isIntersecting) links.forEach((l) => l.classList.toggle('active', l.getAttribute('href') === `#${en.target.id}`));
-            });
-        }, { rootMargin: '-40% 0px -55% 0px' });
+        const spy = new IntersectionObserver((entries) => entries.forEach((en) => {
+            if (en.isIntersecting) links.forEach((l) => l.classList.toggle('active', l.getAttribute('href') === `#${en.target.id}`));
+        }), { rootMargin: '-40% 0px -55% 0px' });
         links.forEach((l) => { const s = document.querySelector(l.getAttribute('href')); if (s) spy.observe(s); });
     }
 });
 
 // Wake the free-tier backend early
-window.addEventListener('load', () => {
-    fetch(`${window.API_URL}/api/health`).catch(() => {});
-});
+window.addEventListener('load', () => { fetch(`${window.API_URL}/api/health`).catch(() => {}); });
 
-function scrollToTop(event) {
-    event.preventDefault();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-}
+function scrollToTop(e) { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }

@@ -3,222 +3,165 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="PhishGuard - Paste a link and check it for phishing before you click.">
-    <meta name="theme-color" content="#070b14">
+    <meta name="description" content="PhishGuard checks a link for phishing signals before you click it, and explains how to spot and recover from phishing.">
+    <meta name="theme-color" content="#F4F1EA">
     <link rel="icon" href="/favicon.ico" type="image/x-icon">
-    <title>PhishGuard - Check a link before you click</title>
+    <title>PhishGuard - Is this link safe to click?</title>
+    <script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
     <a href="#scanner" class="skip-link">Skip to scanner</a>
 
-    <nav class="navbar" aria-label="Main">
-        <div class="nav-container">
-            <a href="#" class="nav-brand" onclick="scrollToTop(event)" aria-label="PhishGuard home">
-                <span class="brand-mark"><i class="fas fa-shield-halved"></i></span>
-                <span class="brand-text">PhishGuard</span>
-            </a>
-            <ul class="nav-menu">
-                <li><a href="#scanner" class="nav-link">Scanner</a></li>
-                <li><a href="#learn" class="nav-link">Learn</a></li>
-                <li><a href="#protect" class="nav-link">Protection</a></li>
-                <li><button class="theme-toggle" title="Toggle dark/light mode" aria-label="Toggle theme" aria-pressed="false"><i class="fas fa-moon"></i></button></li>
-            </ul>
-        </div>
-    </nav>
-
-    <header class="hero" id="hero">
-        <div class="hero-glow" aria-hidden="true"></div>
-        <div class="hero-content">
-            <span class="eyebrow"><span class="dot"></span> Link safety scanner</span>
-            <h1 class="hero-title">Check the link <span class="grad">before you click.</span></h1>
-            <p class="hero-subtitle">Paste any URL and get a verdict in seconds. Learn the signs of phishing and what to do if you get caught.</p>
-            <div class="hero-cta">
-                <a href="#scanner" class="btn btn-primary"><i class="fas fa-magnifying-glass"></i> Scan a link</a>
-                <a href="#learn" class="btn btn-ghost">How phishing works</a>
-            </div>
-            <div class="trust-row">
-                <span><i class="fas fa-bolt"></i> Results in seconds</span>
-                <span><i class="fas fa-eye-slash"></i> You never open the link</span>
-                <span><i class="fas fa-book-open"></i> Plain-language guidance</span>
-            </div>
+    <header class="site-header">
+        <div class="wrap">
+            <a href="#" class="brand" onclick="scrollToTop(event)">PhishGuard<small>link checker</small></a>
+            <nav class="site-nav" aria-label="Main">
+                <a href="#scanner">Scanner</a>
+                <a href="#learn">Learn</a>
+                <a href="#protect">Protection</a>
+                <button type="button" class="theme-toggle" aria-label="Toggle theme">Dark</button>
+            </nav>
         </div>
     </header>
 
     <main>
-    <section class="scanner-section" id="scanner" aria-label="URL scanner">
-        <div class="section-container">
-            <div class="scanner-card glass-effect reveal">
+    <section class="hero" id="scanner">
+        <div class="wrap">
+            <h1>Is this link safe to click?</h1>
+            <p class="lede">Paste a link you were sent. PhishGuard checks it for common phishing signals and tells you what it found. It never opens the page for you.</p>
+
+            <div class="scanner">
+                <label for="urlInput">LINK TO CHECK</label>
                 <div class="input-group">
                     <div class="input-wrapper">
-                        <i class="fas fa-link input-icon" aria-hidden="true"></i>
-                        <input type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" id="urlInput" class="url-input"
-                               placeholder="Paste a URL, e.g. example.com/login" aria-label="URL to scan">
+                        <input type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" id="urlInput" class="url-input" placeholder="example.com/login">
                     </div>
-                    <button id="scanBtn" class="scan-btn" type="button" aria-label="Scan URL">
-                        <i class="fas fa-magnifying-glass"></i> Scan now
-                    </button>
+                    <button id="scanBtn" class="scan-btn" type="button">Check link</button>
                 </div>
-                <div class="examples">
-                    <span>Try:</span>
-                    <button type="button" class="chip" data-url="https://www.wikipedia.org">wikipedia.org</button>
-                    <button type="button" class="chip" data-url="http://paypa1-secure-login.com/verify">paypa1-secure-login.com</button>
-                </div>
+                <p class="examples">Try<button type="button" class="chip" data-url="https://www.wikipedia.org">wikipedia.org</button><button type="button" class="chip" data-url="http://paypa1-secure-login.com/verify">paypa1-secure-login.com</button></p>
 
                 <div id="loading" class="hidden" role="status" aria-live="polite">
-                    <div class="spinner"></div>
-                    <p class="loading-text">Analyzing URL...</p>
-                    <p class="loading-sub">The first scan can take up to 30 seconds while the server wakes up.</p>
+                    <p class="loading-line">Checking</p>
+                    <p class="loading-sub">The first check can take up to 30 seconds while the server wakes up.</p>
                 </div>
 
                 <div id="result-box" class="hidden" aria-live="polite">
-                    <div id="result" class="result-content"></div>
+                    <div id="result" class="result"></div>
                 </div>
 
-                <div class="scan-history">
-                    <div class="history-label">
-                        <i class="fas fa-clock-rotate-left"></i> Recent scans
-                        <button type="button" id="clearHistory" class="history-clear">Clear</button>
-                    </div>
+                <div class="history">
+                    <div class="history-head"><span>RECENT CHECKS</span><button type="button" id="clearHistory" class="history-clear">Clear</button></div>
                     <div id="history-list"></div>
                 </div>
+                <p class="note">An automated check can miss new or targeted phishing. For educational use only. Links are not stored on a server.</p>
             </div>
         </div>
     </section>
 
-    <section id="learn" class="learn-section">
-        <div class="section-container">
-            <div class="section-header reveal">
-                <span class="section-kicker">01 / Understand</span>
-                <h2>What is phishing?</h2>
-                <p>Understanding the threat that targets millions daily</p>
+    <section id="learn" class="section">
+        <div class="wrap">
+            <div class="section-head">
+                <h2>What phishing is</h2>
+                <p>The short version.</p>
             </div>
-            <div class="info-grid">
-                <div class="info-card glass-effect reveal">
-                    <div class="info-icon danger"><i class="fas fa-triangle-exclamation"></i></div>
-                    <h3>Definition</h3>
-                    <p>Phishing is a cyber attack where fraudsters impersonate legitimate organizations to steal sensitive information like passwords, credit cards, and personal data through deceptive emails, texts, or websites.</p>
-                </div>
-                <div class="info-card glass-effect reveal">
-                    <div class="info-icon warning"><i class="fas fa-chart-line"></i></div>
-                    <h3>Scale of the problem</h3>
-                    <p>Over 3.4 billion phishing emails are sent daily. Companies lose an average of $1.6 million per phishing attack. More than 90% of data breaches start with phishing.</p>
-                </div>
-                <div class="info-card glass-effect reveal">
-                    <div class="info-icon info"><i class="fas fa-lightbulb"></i></div>
-                    <h3>Common types</h3>
-                    <p><strong>Email phishing:</strong> Fake emails mimicking banks or services<br><strong>Spear phishing:</strong> Targeted attacks on specific individuals<br><strong>Clone phishing:</strong> Replicas of legitimate websites</p>
-                </div>
+            <div class="prose">
+                <div class="block"><h3>Definition</h3><p>Phishing is when someone pretends to be a company or person you trust, usually by email, text or a fake website, to get your passwords, card numbers or other personal data.</p></div>
+                <div class="block"><h3>Common types</h3><p><strong>Email phishing</strong> copies banks and services. <strong>Spear phishing</strong> is aimed at one person or company. <strong>Clone phishing</strong> reuses a real message with a malicious link swapped in.</p></div>
+                <div class="block"><h3>Why it works</h3><p>It relies on hurry and trust, not on technical tricks. A message that makes you feel you must act right now is worth a second look.</p></div>
             </div>
         </div>
     </section>
 
-    <section class="flags-section" id="flags">
-        <div class="section-container">
-            <div class="section-header reveal">
-                <span class="section-kicker">02 / Spot it</span>
-                <h2>Red flags to watch</h2>
-                <p>Learn to identify suspicious signs before it's too late</p>
+    <section class="section" id="flags">
+        <div class="wrap">
+            <div class="section-head">
+                <h2>Red flags</h2>
+                <p>Signs a message or link is not what it claims to be.</p>
             </div>
-            <div class="flags-grid">
-                <div class="flag-item glass-effect reveal"><span class="flag-number">01</span><h4>Suspicious URLs</h4><p>Check the domain name carefully. "amaz0n.com" or "goggle.com" instead of the real ones are dead giveaways.</p><code>&#10060; https://am@zon-secure.com/login</code><code>&#9989; https://www.amazon.com/login</code></div>
-                <div class="flag-item glass-effect reveal"><span class="flag-number">02</span><h4>Urgent language</h4><p>"Your account will be closed in 24 hours" or "Verify immediately" creates panic and makes you act without thinking.</p></div>
-                <div class="flag-item glass-effect reveal"><span class="flag-number">03</span><h4>Generic greetings</h4><p>"Dear Customer" instead of your name is a sign. Legitimate companies use your actual name.</p></div>
-                <div class="flag-item glass-effect reveal"><span class="flag-number">04</span><h4>Requests for personal info</h4><p>Banks never ask for passwords, SSN, or credit cards via email. If they do, it's 100% a scam.</p></div>
-                <div class="flag-item glass-effect reveal"><span class="flag-number">05</span><h4>Poor grammar &amp; spelling</h4><p>Professional companies proofread. Lots of typos and grammar errors? It's likely phishing.</p></div>
-                <div class="flag-item glass-effect reveal"><span class="flag-number">06</span><h4>Suspicious attachments</h4><p>Unexpected files (.exe, .zip, etc.) can contain malware. Don't download from unknown sources.</p></div>
-                <div class="flag-item glass-effect reveal"><span class="flag-number">07</span><h4>Mismatched links</h4><p>Hover over links to see the actual URL. If it doesn't match the text shown, don't click it.</p></div>
-                <div class="flag-item glass-effect reveal"><span class="flag-number">08</span><h4>Too good to be true</h4><p>"You won a prize you didn't enter" or "Claim your free money" - these are classic phishing tactics.</p></div>
-            </div>
+            <ol class="numbered">
+                <li><div><h3>The domain is slightly wrong</h3><p>Look for swapped letters or extra words, like amaz0n or goggle.</p><code>https://am@zon-secure.com/login</code><code>https://www.amazon.com/login</code></div></li>
+                <li><div><h3>It creates urgency</h3><p>"Your account closes in 24 hours" is meant to stop you from thinking.</p></div></li>
+                <li><div><h3>A generic greeting</h3><p>"Dear customer" instead of your name. Companies that hold your account usually know it.</p></div></li>
+                <li><div><h3>It asks for secrets</h3><p>Banks do not ask for passwords or card details by email.</p></div></li>
+                <li><div><h3>Poor spelling and grammar</h3><p>Not every scam has typos, but many do.</p></div></li>
+                <li><div><h3>Unexpected attachments</h3><p>Files like .exe or .zip you were not expecting can carry malware.</p></div></li>
+                <li><div><h3>The link text and the real link differ</h3><p>Hover over a link to see where it goes. If it does not match, do not click.</p></div></li>
+                <li><div><h3>It sounds too good</h3><p>A prize you did not enter or free money is a classic hook.</p></div></li>
+            </ol>
         </div>
     </section>
 
-    <section id="protect" class="protect-section">
-        <div class="section-container">
-            <div class="section-header reveal">
-                <span class="section-kicker">03 / Defend</span>
+    <section id="protect" class="section">
+        <div class="wrap">
+            <div class="section-head">
                 <h2>How to protect yourself</h2>
-                <p>Practical steps to stay safe from phishing attacks</p>
+                <p>Habits that block most attacks.</p>
             </div>
-            <div class="protect-grid">
-                <div class="protect-card glass-effect reveal"><div class="protect-icon"><i class="fas fa-key"></i></div><h3>Use strong passwords</h3><ul><li>At least 12 characters long</li><li>Mix uppercase, lowercase, numbers &amp; symbols</li><li>Unique for each account</li><li>Use a password manager (Bitwarden, 1Password)</li></ul></div>
-                <div class="protect-card glass-effect reveal"><div class="protect-icon"><i class="fas fa-shield-halved"></i></div><h3>Enable 2FA / MFA</h3><ul><li>Two-factor authentication adds a second layer</li><li>Use authenticator apps (Google Authenticator, Authy)</li><li>Avoid SMS 2FA if possible (can be intercepted)</li><li>Enable on email, banking, social media accounts</li></ul></div>
-                <div class="protect-card glass-effect reveal"><div class="protect-icon"><i class="fas fa-circle-exclamation"></i></div><h3>Verify before acting</h3><ul><li>Don't click links in suspicious emails</li><li>Go directly to the website by typing the URL</li><li>Call the company using a known number</li><li>Ask colleagues if they received similar emails</li></ul></div>
-                <div class="protect-card glass-effect reveal"><div class="protect-icon"><i class="fas fa-laptop"></i></div><h3>Keep systems updated</h3><ul><li>Update OS regularly (Windows, macOS, Linux)</li><li>Update all applications and browsers</li><li>Install security patches immediately</li><li>Use reputable antivirus software</li></ul></div>
-                <div class="protect-card glass-effect reveal"><div class="protect-icon"><i class="fas fa-filter"></i></div><h3>Use email filters</h3><ul><li>Enable spam filters in your email client</li><li>Mark phishing emails as spam/phishing</li><li>Use browser extensions (e.g., Bitdefender TrafficLight)</li><li>Be cautious of emails from new senders</li></ul></div>
-                <div class="protect-card glass-effect reveal"><div class="protect-icon"><i class="fas fa-hand"></i></div><h3>Think before you click</h3><ul><li>Stop and think before clicking any link</li><li>Hover over links to see actual URL</li><li>Check sender email address carefully</li><li>Never download unexpected attachments</li></ul></div>
-                <div class="protect-card glass-effect reveal"><div class="protect-icon"><i class="fas fa-bell"></i></div><h3>Monitor your accounts</h3><ul><li>Check bank statements regularly</li><li>Monitor credit reports (annual free check)</li><li>Set up account alerts for suspicious activity</li><li>Use identity theft protection services</li></ul></div>
-                <div class="protect-card glass-effect reveal"><div class="protect-icon"><i class="fas fa-users"></i></div><h3>Report &amp; share</h3><ul><li>Report phishing emails to the company</li><li>Forward suspicious emails to Anti-Phishing WG</li><li>Report to CERT-In at www.cert-in.org.in</li><li>Educate friends and family about risks</li></ul></div>
-            </div>
-        </div>
-    </section>
-
-    <section class="emergency-section" id="phished">
-        <div class="section-container">
-            <div class="section-header reveal">
-                <span class="section-kicker">04 / Recover</span>
-                <h2>If you've been phished</h2>
-                <p>Immediate steps to minimize damage</p>
-            </div>
-            <div class="emergency-steps">
-                <div class="step glass-effect reveal"><span class="step-number">1</span><h4>Change your password immediately</h4><p>Change the password for the compromised account and any other accounts using similar passwords. Do this from a different device if possible.</p></div>
-                <div class="step glass-effect reveal"><span class="step-number">2</span><h4>Enable 2FA/MFA</h4><p>If not already enabled, activate two-factor authentication on all accounts, especially email and banking.</p></div>
-                <div class="step glass-effect reveal"><span class="step-number">3</span><h4>Monitor for fraud</h4><p>Check credit card and bank statements for unauthorized transactions. Consider placing a fraud alert with credit bureaus.</p></div>
-                <div class="step glass-effect reveal"><span class="step-number">4</span><h4>Run a security scan</h4><p>Scan your device with reputable antivirus software to detect and remove any malware installed by phishing links.</p></div>
-                <div class="step glass-effect reveal"><span class="step-number">5</span><h4>Notify relevant services</h4><p>Contact your bank, email provider, and any other affected services. They can help secure your account and monitor for unauthorized access.</p></div>
-                <div class="step glass-effect reveal"><span class="step-number">6</span><h4>Report to authorities</h4><p>Report the incident to CERT-In (www.cert-in.org.in), cybercrime.gov.in, your local police, and I4C. Keep documentation of all communications.</p></div>
+            <div class="tips">
+                <div><h3>Strong, unique passwords</h3><ul><li>At least 12 characters</li><li>A different one for every account</li><li>Use a password manager</li></ul></div>
+                <div><h3>Two-factor sign-in</h3><ul><li>Prefer an authenticator app to SMS</li><li>Turn it on for email, banking and social media</li></ul></div>
+                <div><h3>Verify before acting</h3><ul><li>Type the site address yourself</li><li>Call the company on a number you already have</li><li>Do not click links in suspicious emails</li></ul></div>
+                <div><h3>Keep software updated</h3><ul><li>Operating system, browser and apps</li><li>Install security patches promptly</li></ul></div>
+                <div><h3>Use filters</h3><ul><li>Turn on your mail provider's spam filter</li><li>Mark phishing as phishing so it improves</li></ul></div>
+                <div><h3>Watch your accounts</h3><ul><li>Check bank statements regularly</li><li>Set alerts for unusual activity</li></ul></div>
+                <div><h3>Report it</h3><ul><li>Tell the company being impersonated</li><li>In India, report to CERT-In or cybercrime.gov.in</li></ul></div>
+                <div><h3>Tell others</h3><ul><li>Share what you saw with family and colleagues</li></ul></div>
             </div>
         </div>
     </section>
 
-    <section class="stats-section">
-        <div class="section-container">
-            <div class="section-header reveal">
-                <span class="section-kicker">05 / Numbers</span>
-                <h2>Phishing statistics</h2>
-                <p>The growing threat of phishing attacks worldwide</p>
+    <section class="section" id="phished">
+        <div class="wrap">
+            <div class="section-head">
+                <h2>If you already clicked</h2>
+                <p>Do these in order.</p>
             </div>
-            <div class="stats-grid">
-                <div class="stat-card glass-effect reveal"><div class="stat-number">3.4B+</div><p>Phishing emails sent daily</p></div>
-                <div class="stat-card glass-effect reveal"><div class="stat-number">90%</div><p>Data breaches start with phishing</p></div>
-                <div class="stat-card glass-effect reveal"><div class="stat-number">$1.6M</div><p>Avg loss per attack</p></div>
-                <div class="stat-card glass-effect reveal"><div class="stat-number">1 in 101</div><p>Emails are phishing attacks</p></div>
+            <ol class="numbered">
+                <li><div><h3>Change the password</h3><p>On the affected account and anywhere you reused it. Use a different device if you can.</p></div></li>
+                <li><div><h3>Turn on two-factor sign-in</h3><p>Start with email and banking.</p></div></li>
+                <li><div><h3>Check for fraud</h3><p>Look at card and bank statements. Consider a fraud alert with the credit bureaus.</p></div></li>
+                <li><div><h3>Scan your device</h3><p>Run reputable antivirus software to look for malware.</p></div></li>
+                <li><div><h3>Tell the affected services</h3><p>Your bank and email provider can lock the account and watch for misuse.</p></div></li>
+                <li><div><h3>Report it</h3><p>CERT-In, cybercrime.gov.in, I4C or your local police. Keep copies of the messages.</p></div></li>
+            </ol>
+        </div>
+    </section>
+
+    <section class="section">
+        <div class="wrap">
+            <div class="section-head">
+                <h2>The scale</h2>
+                <p>Widely quoted estimates.</p>
+            </div>
+            <div class="stats-wrap" style="grid-column:auto">
+                <div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+                    <div class="stat"><b>3.4B+</b><span>phishing emails sent daily</span></div>
+                    <div class="stat"><b>90%</b><span>of breaches start with phishing</span></div>
+                    <div class="stat"><b>$1.6M</b><span>average loss per attack</span></div>
+                    <div class="stat"><b>1 in 101</b><span>emails are phishing</span></div>
+                    <p class="stats-note">These figures are approximate and uncited here. Check the original source before quoting them.</p>
+                </div>
             </div>
         </div>
     </section>
     </main>
 
-    <footer class="footer">
-        <div class="footer-content">
-            <div class="footer-section">
-                <h4>PhishGuard</h4>
-                <p>Protecting users from phishing attacks one scan at a time.</p>
-            </div>
-            <div class="footer-section">
-                <h4>Quick links</h4>
-                <ul>
-                    <li><a href="#scanner">Scanner</a></li>
-                    <li><a href="#learn">Learn</a></li>
-                    <li><a href="#protect">Protection</a></li>
-                </ul>
-            </div>
-            <div class="footer-section">
-                <h4>Resources</h4>
-                <ul>
-                    <li><a href="https://www.cert-in.org.in/" target="_blank" rel="noopener noreferrer">CERT-In</a></li>
-                    <li><a href="https://i4c.mha.gov.in/" target="_blank" rel="noopener noreferrer">I4C</a></li>
-                    <li><a href="https://cybercrime.gov.in/" target="_blank" rel="noopener noreferrer">Cybercrime Portal</a></li>
-                    <li><a href="https://www.meity.gov.in/" target="_blank" rel="noopener noreferrer">MeitY</a></li>
-                    <li><a href="https://cytrain.ncrb.gov.in/" target="_blank" rel="noopener noreferrer">CyTrain</a></li>
-                </ul>
-            </div>
-        </div>
-        <div class="footer-bottom">
-            <p>&copy; <span id="year">2026</span> PhishGuard. Stay safe online. | Made with <i class="fas fa-heart"></i> for cybersecurity by Ronitraj</p>
+    <footer class="site-footer">
+        <div class="wrap">
+            <div><h4>PHISHGUARD</h4><p>A link checker and a short guide to phishing, by Ronitraj Sinha.</p></div>
+            <div><h4>PAGES</h4><ul><li><a href="#scanner">Scanner</a></li><li><a href="#learn">Learn</a></li><li><a href="#protect">Protection</a></li></ul></div>
+            <div><h4>REPORT OR READ MORE</h4><ul>
+                <li><a href="https://www.cert-in.org.in/" target="_blank" rel="noopener noreferrer">CERT-In</a></li>
+                <li><a href="https://i4c.mha.gov.in/" target="_blank" rel="noopener noreferrer">I4C</a></li>
+                <li><a href="https://cybercrime.gov.in/" target="_blank" rel="noopener noreferrer">Cybercrime Portal</a></li>
+                <li><a href="https://www.meity.gov.in/" target="_blank" rel="noopener noreferrer">MeitY</a></li>
+                <li><a href="https://cytrain.ncrb.gov.in/" target="_blank" rel="noopener noreferrer">CyTrain</a></li>
+            </ul></div>
+            <p class="legal">&copy; <span id="year">2026</span> PhishGuard. For educational use only.</p>
         </div>
     </footer>
 
