@@ -1,0 +1,59 @@
+/* v3 effects layer. Every animated rule is gated on html[data-fx] so the FX toggle and reduced-motion turn it all off. */
+:root{--ease:cubic-bezier(.2,.8,.2,1)}
+
+/* Hero: 3D host and entrance */
+.hero .wrap{position:relative}
+.hero .wrap>*:not(.hero3d){position:relative;z-index:1}
+.hero3d{position:absolute;right:0;top:-.5rem;width:min(520px,46vw);aspect-ratio:1;z-index:0;pointer-events:none}
+.hero3d canvas{width:100%;height:100%;display:block}
+html[data-fx="off"] .hero3d{display:none}
+html:not([data-fx="off"]) .hero .tag,html:not([data-fx="off"]) .hero h1,html:not([data-fx="off"]) .hero .lede{animation:rise .8s var(--ease) both}
+html:not([data-fx="off"]) .hero h1{animation-delay:.12s}
+html:not([data-fx="off"]) .hero .lede{animation-delay:.26s}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+
+/* Radar graphic (loading state and 3D fallback) */
+.radar{position:relative;flex:0 0 auto;width:112px;height:112px;border-radius:50%;border:1px solid var(--line2);
+  background:
+   linear-gradient(var(--line2),var(--line2)) center/1px 100% no-repeat,
+   linear-gradient(var(--line2),var(--line2)) center/100% 1px no-repeat,
+   radial-gradient(circle,transparent 0 31%,var(--line2) 31% calc(31% + 1px),transparent calc(31% + 1px) 62%,var(--line2) 62% calc(62% + 1px),transparent calc(62% + 1px))}
+.radar::before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(252,238,10,.5),transparent 28%);animation:spin 2.2s linear infinite}
+.radar::after{content:'';position:absolute;left:62%;top:28%;width:6px;height:6px;border-radius:50%;background:var(--accent);animation:ping 2.2s ease-out infinite}
+.radar.big{width:min(360px,40vw);height:auto;aspect-ratio:1;margin:1rem 0 0 auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(252,238,10,.6)}100%{box-shadow:0 0 0 18px rgba(252,238,10,0)}}
+#loading{display:flex;gap:1.1rem;align-items:center;flex-wrap:wrap}
+#loading .trace{flex:1;min-width:200px}
+#loading .loading-sub{flex-basis:100%}
+
+/* Scroll reveal with a slight 3D tip */
+html:not([data-fx="off"]) .fx-reveal{opacity:0;transform:perspective(900px) translateY(28px) rotateX(-9deg);transform-origin:50% 100%;
+  transition:opacity .7s var(--ease) var(--d,0ms),transform .85s var(--ease) var(--d,0ms)}
+html:not([data-fx="off"]) .fx-reveal.in{opacity:1;transform:none}
+.module-head::after{content:'';flex-basis:100%;height:1px;background:var(--accent);opacity:.7;transform-origin:left;transform:scaleX(0);transition:transform 1s var(--ease) .15s}
+.module-head.in::after,html[data-fx="off"] .module-head::after{transform:scaleX(1)}
+.module-head::after{max-width:84px}
+
+/* Cell tilt and glare */
+.cell{position:relative}
+.cell::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .2s;background:radial-gradient(240px circle at var(--mx,50%) var(--my,50%),rgba(252,238,10,.10),transparent 62%)}
+.cell:hover{z-index:2}
+.cell:hover::after{opacity:1}
+html:not([data-fx="off"]) .cell.in.done{transform:perspective(800px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .14s ease-out,background .2s;transition-delay:0ms}
+
+/* Console brackets lock in */
+html:not([data-fx="off"]) .console.in::before{animation:lock .8s var(--ease) both}
+@keyframes lock{from{inset:-22px;opacity:0}to{inset:-1px;opacity:1}}
+
+/* Result wipe, staged segments and log lines */
+html:not([data-fx="off"]) .result{animation:wipe .7s var(--ease) both}
+@keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+html:not([data-fx="off"]) .segbar span.on{animation:seg .35s var(--ease) both;animation-delay:calc(var(--i,0)*38ms + .25s)}
+@keyframes seg{from{transform:scaleY(.15);opacity:0}to{transform:none;opacity:1}}
+html:not([data-fx="off"]) .log li{animation:slidein .45s var(--ease) both;animation-delay:calc(var(--i,0)*70ms + .5s)}
+@keyframes slidein{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+
+@media (max-width:900px){.hero3d{opacity:.3}}
+@media (max-width:600px){.hero3d{display:none}}
+@media (prefers-reduced-motion:reduce){.fx-reveal{opacity:1!important;transform:none!important}.module-head::after{transform:scaleX(1)!important}}
